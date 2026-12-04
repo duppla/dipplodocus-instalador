@@ -1,0 +1,23 @@
+name: probar-sin-permisos
+on: push
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PowerShell 5.1 sin gcloud ni node en el PATH
+        shell: cmd
+        run: |
+          set "PATH=C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0"
+          powershell -NoProfile -File prueba.ps1 > salida.txt 2>&1
+          type salida.txt
+          findstr /C:"FIN-OK" salida.txt || exit 1
+          findstr /C:"Google Cloud SDK" salida.txt || exit 1
+          findstr /C:"v26.14.0" salida.txt || exit 1
+      - name: la segunda vez no vuelve a bajar nada
+        shell: powershell
+        run: |
+          $env:Path = ([Environment]::GetEnvironmentVariable('Path','Machine') -replace '[^;]*(Google|nodejs)[^;]*;?','') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
+          $o = powershell -NoProfile -File prueba.ps1 2>&1 | Out-String
+          $o
+          if ($o -match 'Bajando' -or $o -notmatch 'FIN-OK') { throw 'volvio a bajar o no termino' }
